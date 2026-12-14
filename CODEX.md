@@ -146,3 +146,21 @@ Todo comportamento novo ou correção de bug deve vir com teste automatizado. Se
 4. Execute `npm run lint`, `npx tsc --noEmit` e `npm run build`.
 5. Verifique estados assíncronos, acessibilidade, tema e layouts mobile/desktop.
 6. Documente qualquer novo script, variável de ambiente, endpoint ou decisão arquitetural.
+## Aprendizado, TDD e coordenação com o backend — 13/12/2026
+
+O objetivo é aprendizado ativo: cada linha deve ser lida, entendida e questionada. Preservar as explicações e materiais de estudo; o mantenedor participa e aprova as decisões. Por padrão ele escreve o código orientado pelos agentes. Edição por agente exige autorização explícita para o recorte. O pacote P0 WEB-001 (gateway privado e validação) foi autorizado após RED; isso não autoriza funcionalidades P1 ou remover gates futuros.
+
+Leia [INTEGRACAO.md](INTEGRACAO.md) antes de começar trabalho compartilhado. Existe uma cópia na raiz do backend (C:\Users\joset\www\barberapp-api) e outra aqui. Não há sincronização automática entre arquivos ou conversas: conferir revisões, reconciliar entradas por ID sem apagar respostas recentes e atualizar ambas somente com permissão. Se não houver acesso, entregar a atualização ao mantenedor e indicar a cópia pendente. O mantenedor encaminha pedidos entre as seções; um registro não envia mensagem nem autoriza mudar o outro projeto.
+
+Não alterar backend nesta seção. Registrar método/rota/DTO/status, necessidade, teste/evidência, decisão pendente e resposta no mesmo ID. Não inventar contratos para adaptar telas. API-001 é responsabilidade backend; WEB-001 está aprovado e atribuído a esta seção, conforme INTEGRACAO.md.
+
+Regras permanentes:
+
+- Primeiro testes e RED real; parar para aprovação antes da implementação. Após aprovação, preservar os testes e implementar o mínimo. WEB-001 já tem esse gate atendido; novos testes/escopo exigem novo gate.
+- Nenhuma mudança está pronta sem testes passando, diff apresentado, riscos descritos e revisão do mantenedor. Executar lint, tipos, build e smoke real aplicáveis; declarar o que não foi executado. Contratos Node não substituem Next/renderização/bundle.
+- Nunca escrever chave, senha ou token real em código, logs, documentação ou NEXT_PUBLIC. Gateway servidor usa BARBERAPP_API_BASE_URL e BARBERAPP_API_KEY privados; navegador usa NEXT_PUBLIC_API_BASE_URL=/backend. Preservar Bearer e autorização da API.
+- Commit e push são executados pelo mantenedor. Não fazer deploy/cobrança real ou manipular banco existente sem autorização específica.
+- Após loops/múltiplos agentes, informar esforço observável (agentes, iterações, verificações), limites da estimativa e como reduzir uso. Não inventar custo monetário ou tokens.
+- Refletir decisões e contratos novos no CODEX, documentação aplicável e INTEGRACAO. Manter o propósito de estudo em futuras atualizações.
+
+O proxy via rewrite descrito na arquitetura acima é o estado legado, ainda não corrigido neste registro. WEB-001 deve substituí-lo por gateway servidor; atualizar aquela descrição somente após implementação e verificação. Testes aprovados estão no backend em tests/beta/web-contract.test.mjs; não criar variante divergente. Consulte INTEGRACAO.md para hash, comando, RED e critérios de aceite.
