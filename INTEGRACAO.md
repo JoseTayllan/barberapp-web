@@ -1,6 +1,6 @@
 # Integração BarberApp — backend ↔ frontend
 
-Revisão compartilhada: **INT-001 / 13/12/2026**. Este arquivo existe na raiz dos dois repositórios. A cópia inicial tem conteúdo idêntico; **não há sincronização automática de arquivos nem de conversas**.
+Revisão **INT-004 / 16/12/2026**. A cópia frontend registra a confirmação do login local pelo mantenedor. A cópia backend permanece em INT-003 e aguarda sincronização desse resultado.
 
 ## Como as duas seções trabalham
 
@@ -19,11 +19,11 @@ Responder na mesma entrada, sem apagar o histórico: arquivos alterados, comando
 
 ## INT-001 — pacote P0 da beta local
 
-**Origem:** coordenação backend → frontend. **Decisão do mantenedor:** gateway, validação e correção dos 11 testes de cliente aprovados para implementação, sem alterar testes. Frontend será executado em conversa separada. Aprovação do diff final continua pendente.
+**Origem:** coordenação backend → frontend. **Decisão do mantenedor:** gateway, validação e correção dos 11 testes de cliente aprovados para implementação, sem alterar testes. Frontend executado em conversa separada. Diff backend aprovado e publicado; diff de implementação frontend continua aguardando revisão do mantenedor.
 
 ### API-001 — sigilo de POST /api/Clientes
 
-**Responsável:** seção backend. **Estado:** respondido; GREEN confirmado, diff aguardando revisão final.
+**Responsável:** seção backend. **Estado:** validado pelo mantenedor; diff aprovado e publicado em `2354b3e`, sincronizado com `origin/feat/api-key-authentication`.
 
 Preservar POST legado público com API key, sem exigir JWT:201/DTO/Location;400/erros de validação;400/mensagem de duplicidade conhecida. Falhas inesperadas retornam400 com `{"mensagem":"Não foi possível cadastrar o cliente."}`; distinguir duplicidade por tipo, nunca pelo texto da exceção. Não alterar GETs, Identity, banco ou contratos de autenticação.
 
@@ -31,7 +31,7 @@ Teste aprovado: `BarberApp.IntegrationTests/Customers/ClienteCreationErrorPrivac
 
 ### WEB-001 — gateway privado e mensagens de validação
 
-**Responsável:** seção frontend. **Estado:** aprovado, aguardando execução nessa seção. Não reescrever os testes aprovados.
+**Responsável:** seção frontend. **Estado:** respondido em 13/12/2026, aguardando revisão do diff pelo mantenedor.
 
 Contrato de configuração:
 
@@ -55,6 +55,50 @@ node --test --test-concurrency=1 tests/beta/web-contract.test.mjs
 Se o checkout não for irmão, configurar `BARBERAPP_WEB_ROOT` com seu caminho. Não copiar/editar uma variante divergente do teste. RED confirmado:9 casos,2 aprovados/7 falhos;401 em vez de200/503/404 e validação genérica.403/mensagem e204 já passam. O teste chama handlers Web Request/Response com upstream fictício; não sobe Next nem comprova bundle, React, cache, navegação ou todas as formas de URL inválida.
 
 Após GREEN: instalar dependências pelo lock, executar `npm run lint`, `npx tsc --noEmit`, `npm run build` e smoke com Next/API reais e dados fictícios. Reportar separadamente os resultados; não declarar beta pronta só pelo contrato. Antes de incluir testes adicionais que mudem escopo, apresentar novo RED para aprovação.
+
+#### Resposta do frontend em 13/12/2026
+
+- O diff cria `src/app/backend/[...path]/route.ts`, retira o rewrite de `next.config.ts` e adiciona as variáveis privadas a `.env.example`. O gateway usa origem fixa, valida os segmentos, injeta a chave no upstream, limita os cabeçalhos encaminhados e desabilita cache. Redirecionamentos e falhas de comunicação resultam em 502. Configuração ausente ou inválida resulta em 503.
+- `src/lib/barberapp-api.ts` preserva `mensagem`, usa `erros` de validação antes de `title` e mantém o status HTTP, inclusive quando o erro não tem JSON válido. 204 continua retornando `null`. `CODEX.md` e `README.md` descrevem a configuração. DTOs e autorização da API foram preservados.
+- `node --test --test-concurrency=1 tests/beta/web-contract.test.mjs` passou com 9/9, sem falhas ou pulos. SHA256 preservado conforme acima.
+- `npm ci` pelo lock concluiu após reinstalação em série. `npm run lint`, `npx tsc --noEmit` e `npm run build` passaram. O build declarou `/backend/[...path]` como rota dinâmica. `git diff --check` passou.
+- Smoke HTTP com Next de produção e API .NET em loopback, migrations em PostgreSQL descartável no WSL e dados fictícios. `GET /` retornou 200. A busca nos chunks JavaScript do navegador não encontrou a chave fictícia nem o nome da variável privada. Catálogo retornou 401 direto sem chave e 200 via gateway, com `no-store` e sem cabeçalho da chave. Namespace externo retornou 404. Cadastro inválido retornou 400 com `erros`. Cadastro fictício foi aceito e o perfil retornou 401 sem Bearer e 200 com Bearer.
+- Riscos e limites. A API precisa responder na origem final, pois um redirect HTTP → HTTPS resulta em 502. O gateway confia no corpo produzido pela API e a autorização de cada operação continua no backend. O corpo de entrada é lido em memória, sem limite explícito nesta camada. O audit do lock atual reportou 19 alertas (1 baixo, 8 moderados, 8 altos, 2 críticos). Atualizar dependências fica fora de WEB-001. Interação no navegador, responsividade e ensaio dos três papéis seguem pendentes.
+- Retorno à seção backend. Reconciliar esta resposta por ID na cópia backend e revisar os resultados e o diff. Um agente executou o trabalho, com duas rodadas verdes do contrato Node e uma reinstalação para recuperar módulos incompletos. Nenhum commit ou push.
+
+#### Conferência da seção backend — INT-002, 13/12/2026
+
+- Resposta WEB-001 acima incorporada da cópia frontend, sem apagar evidências anteriores. Aplicação frontend somente lida nesta conferência; nenhuma implementação/teste alterado. Backend já publicado em2354b3e e documentação inicial frontend em1788c34. A implementação WEB-001 está sem commit.
+- Executado aqui: node --test --test-reporter=tap --test-concurrency=1 tests/beta/web-contract.test.mjs,9 aprovados/0 falhos/0 ignorados. SHA256 aprovado DA1A60E6214B6ACBB725D70D8B893B82B196029BEF10E642786DE4FEAD606025 preservado. git diff --check frontend aprovado. Sem repetir suíte.NET: backend não mudou desde o GREEN481.
+- Revisão de route.ts, next.config.ts e cliente HTTP sem bloqueadores para o contrato P0 aprovado: origem fixa, namespace validado, chave somente no servidor, Bearer preservado, redirects recusados, timeout de15s e respostas sem cache. Lint/tipos/build e smoke real são evidências relatadas pela seção frontend, não reexecutadas nesta conferência.
+- Limite adicional: gateway encaminha somente Content-Type na resposta, além de seu Cache-Control. Descarta Location dos201 da API. Os consumidores atuais do módulo HTTP leem DTOs e não usam Location; preservação desse cabeçalho exige decisão/teste próprio antes de ampliar o contrato do gateway. Não afirmar transparência de todos os headers nem correção desse limite.
+- Permanecem: corpo de entrada sem limite explícito, auditoria de dependências relatada pelo frontend (19 alertas, inclusive2 críticos, não reexecutada aqui), ensaio visual/responsividade/três papéis, banco de demonstração e UI honesta. Beta não declarada pronta para produção/apresentação completa.
+- Próxima ação: mantenedor revisa diff frontend; aprovação desta conferência técnica não substitui sua aprovação. Depois sincronizar esta INT-002 na seção frontend, reconciliando por ID antes de gravar. Novas correções seguem testes → RED → aprovação → implementação. Nenhum commit/push pelo agente.
+- Esforço desta conferência: um agente, uma execução dos9 contratos, revisão direcionada e reconciliação documental. Sem loops de implementação ou custo monetário medido; reduzir uso evitando repetir build/suíte.NET sem alteração correspondente.
+
+#### Pendência local — INT-003, 16/12/2026
+
+**Frontend → backend.** Validação local bloqueada. O mantenedor obteve HTTP 403 em `GET /backend/api/Servicos` com o Next ativo. O teste direto em `GET http://127.0.0.1:5087/api/Servicos`, usando a chave carregada pela configuração do Next, também retornou 403. `ApiKey__Value` foi reportada como ausente no terminal conferido. Isso não identifica por si só a fonte usada pelo processo da API. O smoke isolado anterior permanece válido para o ambiente em que foi executado.
+
+**Pedido à seção backend.** Identificar a instância que atende na porta 5087 e o ambiente/perfil usado para iniciá-la. Verificar qual fonte efetivamente fornece `ApiKey:Value` ao processo e se a chave local já foi gerada, provisionada e está disponível para esse perfil ou usuário. Se vier de User Secrets ou de outra fonte privada, orientar o mantenedor a alinhar `BARBERAPP_API_KEY` no Next. Registrar apenas a fonte, presença e resultados HTTP, sem listar, copiar ou publicar o valor e sem gerar ou rotacionar chaves por conta própria.
+
+**Aceite.** Após alinhar a configuração, confirmar HTTP 200 no catálogo direto com a chave do Next e pelo gateway. Depois, retomar o login. O texto de agendamento exibido no login é um problema separado no frontend, que usa a mesma mensagem para qualquer 403. A investigação de configuração não altera esse tratamento nem os testes aprovados.
+
+**Resposta do backend em 16/12/2026.** Nenhum processo escutava na porta 5087 durante a conferência. As tentativas diretas em IPv4 e IPv6 receberam conexão recusada, sem resposta HTTP (`000` no curl). O 403 relatado pelo frontend fica como evidência anterior. Ambos os perfis `http` e `https` configuram `Development` e incluem a porta 5087. O perfil e a fonte efetiva da instância anterior não puderam ser confirmados.
+
+**Fonte e presença local.** `ApiKey:Value` está presente no User Secrets do projeto API para o usuário Windows desta sessão. `ApiKey__Value` está ausente nos escopos de processo conferido, usuário e máquina. O User Secrets é a fonte esperada ao iniciar como esse usuário com o perfil `http` em Development, se não houver sobrescrita.
+
+**Aceite confirmado em 16/12/2026.** Após o mantenedor iniciar a API e o Next com a mesma chave:
+
+- API direta: `GET http://127.0.0.1:5087/api/Servicos` retornou **HTTP 200**. Fonte da chave do teste: User Secrets da API, presente e lida em memória.
+- Gateway: `GET http://127.0.0.1:3000/backend/api/Servicos` retornou **HTTP 200**. A chamada ao Next foi feita sem cabeçalho de API key.
+- O mantenedor confirmou que o login pela interface funcionou após alinhar a chave. A pendência local de autenticação fica encerrada. A revisão final do diff e o ensaio completo dos três papéis continuam pendentes.
+
+**Confirmação do mantenedor.** A chave usada já estava salva. Com a API iniciada separadamente e a mesma chave configurada no ambiente privado do Next, o frontend funcionou com `npm run dev`. O script `scripts/Start-BarberAppWeb.ps1` fica como material de aprendizado sobre o uso do User Secrets no desenvolvimento. Ele é opcional no fluxo validado.
+
+**Causa identificada pelo mantenedor.** O SHA-256 do arquivo de testes foi usado inicialmente como `BARBERAPP_API_KEY`, o que explica a recusa 403. O hash documentado serve para conferir a integridade do teste aprovado. A credencial do Next deve corresponder ao `ApiKey:Value` efetivo da API.
+
+**Reexecução pelo mantenedor em 16/12/2026.** SHA-256 conferido e igual ao registrado. Os 9 contratos passaram, sem falhas ou pulos. A saída enviada confirma instalação pelo lock, lint, build e verificação de tipos sem erros reportados. O audit desta execução reportou 20 alertas (1 baixo, 9 moderados, 8 altos e 2 críticos). O resultado anterior de 19 alertas permanece como evidência histórica.
 
 ### Limites e próximas entregas
 

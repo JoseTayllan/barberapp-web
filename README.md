@@ -76,6 +76,8 @@ npm install
 ```env
 NEXT_PUBLIC_API_BASE_URL=/backend
 NEXT_PUBLIC_DATA_MODE=api
+BARBERAPP_API_BASE_URL=http://127.0.0.1:5087
+BARBERAPP_API_KEY=
 ```
 
 Valores aceitos em `NEXT_PUBLIC_DATA_MODE`:
@@ -91,7 +93,7 @@ npm run dev
 
 4. Acesse [http://localhost:3000](http://localhost:3000).
 
-Por padrao, o proxy de desenvolvimento encaminha as requisicoes de `/backend` para a API em `http://127.0.0.1:5087`.
+Preencha `BARBERAPP_API_KEY` no ambiente privado do servidor Next com a mesma chave da API. O gateway encaminha GET, POST, PUT e PATCH de `/backend/api/...` para a origem em `BARBERAPP_API_BASE_URL`. O exemplo aponta para a API local.
 
 ## Scripts
 
@@ -116,7 +118,7 @@ src/
 
 Os endpoints consumidos pelo frontend estao centralizados em [`src/lib/api-contract.ts`](src/lib/api-contract.ts), enquanto requisicoes, sessao JWT e tratamento de erros ficam em [`src/lib/barberapp-api.ts`](src/lib/barberapp-api.ts).
 
-Em producao, configure `NEXT_PUBLIC_API_BASE_URL` de acordo com o dominio ou gateway utilizado no deploy.
+Em produção, mantenha `NEXT_PUBLIC_API_BASE_URL=/backend`. Configure a origem direta da API em `BARBERAPP_API_BASE_URL` e a chave em `BARBERAPP_API_KEY` no servidor Next. A origem deve responder diretamente, pois o gateway recusa redirecionamentos.
 
 ## Responsividade
 

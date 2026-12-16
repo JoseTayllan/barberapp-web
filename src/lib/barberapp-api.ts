@@ -167,11 +167,23 @@ async function request<TResponse>(path: string, init: RequestInit = {}) {
   });
 
   const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: unknown = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch (error) {
+      if (response.ok) throw error;
+    }
+  }
 
   if (!response.ok) {
-    const message = data?.mensagem ?? data?.title ?? "Falha ao chamar API";
-    throw new BarberAppApiError(message, response.status);
+    const details = data && typeof data === "object" ? data : {};
+    const validation = "erros" in details && Array.isArray(details.erros)
+      ? details.erros.filter((item): item is string => typeof item === "string" && item.trim() !== "").join(" ")
+      : "";
+    const message = "mensagem" in details && typeof details.mensagem === "string" ? details.mensagem : null;
+    const title = "title" in details && typeof details.title === "string" ? details.title : null;
+    throw new BarberAppApiError(message ?? (validation || title || "Falha ao chamar API"), response.status);
   }
 
   return data as TResponse;

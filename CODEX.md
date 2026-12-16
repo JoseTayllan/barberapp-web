@@ -8,7 +8,7 @@ O BarberApp Web é uma aplicação Next.js 16 com React 19 e TypeScript em modo 
 
 Os três arquivos em `src/components/` funcionam como containers de cada experiência. Eles concentram navegação interna, estado, carregamento, mutações e composição de subcomponentes de tela definidos no mesmo arquivo. O estado é local, com hooks nativos (`useState`, `useEffect`, `useMemo`, `useCallback` e `useSyncExternalStore`); não há Redux, Zustand, Context global nem biblioteca de cache de servidor. A autenticação usa JWT e papel persistidos em `localStorage`, e um evento customizado sincroniza mudanças de sessão na aba.
 
-Toda comunicação REST deve passar por `src/lib/barberapp-api.ts`. Esse módulo adiciona headers, injeta o bearer token, normaliza erros e expõe operações de domínio. Os caminhos ficam centralizados em `src/lib/api-contract.ts`; tipos de domínio compartilhados ficam em `src/lib/barberapp-types.ts`; adaptações de respostas incompletas são feitas nos containers antes de chegar à UI. O proxy local `/backend` aponta para `http://127.0.0.1:5087` por um rewrite em `next.config.ts`.
+Toda comunicação REST deve passar por `src/lib/barberapp-api.ts`. Esse módulo injeta o bearer token, preserva status e apresenta mensagens de validação conhecidas. Os endpoints ficam em `src/lib/api-contract.ts` e os tipos compartilhados em `src/lib/barberapp-types.ts`. O navegador chama `/backend`. O handler em `src/app/backend/[...path]/route.ts` encaminha GET, POST, PUT e PATCH no namespace `/api` à origem privada configurada no servidor, injeta a chave de API e preserva o Bearer.
 
 A identidade white-label fica em `src/brand/client-brand.ts`. O tema selecionado é aplicado como `data-theme` no elemento `<html>`, e `src/app/globals.css` implementa todo o design com CSS global, classes semânticas e custom properties. Não há biblioteca de componentes, CSS Modules, Tailwind, Sass, CSS-in-JS ou pacote de ícones.
 
@@ -18,6 +18,7 @@ A identidade white-label fica em `src/brand/client-brand.ts`. O tema selecionado
 src/
 ├── app/
 │   ├── globals.css       # tokens, temas, componentes visuais e responsividade
+│   ├── backend/[...path]/route.ts # gateway servidor para a API REST
 │   ├── layout.tsx        # layout, metadata e aplicação do tema
 │   └── page.tsx          # única rota; monta a aplicação cliente
 ├── brand/
@@ -106,7 +107,11 @@ Crie `.env.local` a partir de `.env.example` quando usar a API:
 ```env
 NEXT_PUBLIC_API_BASE_URL=/backend
 NEXT_PUBLIC_DATA_MODE=api
+BARBERAPP_API_BASE_URL=http://127.0.0.1:5087
+BARBERAPP_API_KEY=
 ```
+
+Preencha a chave privada apenas no ambiente do servidor Next. A URL privada deve conter somente a origem da API, incluindo protocolo e porta, se aplicável.
 
 Não existem scripts `test`, `test:e2e` ou `storybook`, nem arquivos de configuração de Jest, Vitest, Testing Library, Playwright, Cypress ou Storybook. Portanto, esses comandos não devem ser citados como disponíveis nem ter sucesso presumido.
 
@@ -163,4 +168,4 @@ Regras permanentes:
 - Após loops/múltiplos agentes, informar esforço observável (agentes, iterações, verificações), limites da estimativa e como reduzir uso. Não inventar custo monetário ou tokens.
 - Refletir decisões e contratos novos no CODEX, documentação aplicável e INTEGRACAO. Manter o propósito de estudo em futuras atualizações.
 
-O proxy via rewrite descrito na arquitetura acima é o estado legado, ainda não corrigido neste registro. WEB-001 deve substituí-lo por gateway servidor; atualizar aquela descrição somente após implementação e verificação. Testes aprovados estão no backend em tests/beta/web-contract.test.mjs; não criar variante divergente. Consulte INTEGRACAO.md para hash, comando, RED e critérios de aceite.
+WEB-001 substituiu o rewrite pelo gateway servidor. Os testes aprovados ficam no backend em `tests/beta/web-contract.test.mjs`. Consulte INTEGRACAO.md para evidências e pendências da revisão.
